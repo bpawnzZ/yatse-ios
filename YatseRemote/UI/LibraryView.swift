@@ -42,7 +42,7 @@ struct LibraryView: View {
                 }
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                if let onOpenRemote { RemoteJumpButton(onOpen: onOpenRemote) }
+                RemoteJumpButton(onOpen: onOpenRemote ?? {})
                 ViewModeMenu()
                 Button {
                     Task { await reload() }
@@ -332,7 +332,7 @@ struct FavoritesScreen: View {
                     .accessibilityLabel("Open menu")
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                if let onOpenRemote { RemoteJumpButton(onOpen: onOpenRemote) }
+                RemoteJumpButton(onOpen: onOpenRemote ?? {})
                 ViewModeMenu()
             }
         }
@@ -450,7 +450,7 @@ struct ChildrenView: View {
                 }
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                if let onOpenRemote { RemoteJumpButton(onOpen: onOpenRemote) }
+                RemoteJumpButton(onOpen: onOpenRemote ?? {})
                 ViewModeMenu()
             }
         }
@@ -555,7 +555,7 @@ struct FilesScreen: View {
                     .accessibilityLabel("Open menu")
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                if let onOpenRemote { RemoteJumpButton(onOpen: onOpenRemote) }
+                RemoteJumpButton(onOpen: onOpenRemote ?? {})
                 ViewModeMenu()
                 Button {
                     Task { await load() }
@@ -660,7 +660,7 @@ struct DirectoryView: View {
                 }
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                if let onOpenRemote { RemoteJumpButton(onOpen: onOpenRemote) }
+                RemoteJumpButton(onOpen: onOpenRemote ?? {})
                 ViewModeMenu()
             }
         }

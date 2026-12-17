@@ -51,7 +51,7 @@ struct AddonsScreen: View {
                     .accessibilityLabel("Open menu")
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                if let onOpenRemote { RemoteJumpButton(onOpen: onOpenRemote) }
+                RemoteJumpButton(onOpen: onOpenRemote ?? {})
                 ViewModeMenu()
                 Button {
                     Task { await load() }
