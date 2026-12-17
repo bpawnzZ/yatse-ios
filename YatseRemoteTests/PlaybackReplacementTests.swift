@@ -28,6 +28,6 @@ final class PlaybackReplacementTests: XCTestCase {
     }
 
     func testTheWaitIsWhatTheDesktopUses() {
-        XCTAssertEqual(AppModel.replacePause, .milliseconds(1500))
+        XCTAssertEqual(AppModel.replacePause, 1.5)
     }
 }

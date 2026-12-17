@@ -39,7 +39,7 @@ struct PlaceholderSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             VStack(spacing: 12) {
                 Text(message)
                     .font(.callout)
@@ -57,5 +57,6 @@ struct PlaceholderSheet: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
     }
 }

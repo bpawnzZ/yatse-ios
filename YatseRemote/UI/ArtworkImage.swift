@@ -142,27 +142,26 @@ struct ArtworkBackground: View {
     @State private var image: UIImage?
 
     var body: some View {
-        GeometryReader { geo in
-            Group {
+        // Fills the proposed space the same way `PosterImage` does. The
+        // `GeometryReader` that used to wrap this was the one piece the tiles
+        // that do draw on iOS 15 did not have, and on iOS 15 it drew nothing.
+        Color.clear
+            .overlay {
                 if let image {
                     Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    Color.clear
                 }
             }
-            .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
             .blur(radius: blur)
             .overlay(theme.artworkScrim)
             .ignoresSafeArea()
-        }
-        .task(id: urls) {
-            guard !urls.isEmpty else {
-                image = nil
-                return
+            .task(id: urls) {
+                guard !urls.isEmpty else {
+                    image = nil
+                    return
+                }
+                image = await ArtworkLoader.load(urls, username: username, password: password)
             }
-            image = await ArtworkLoader.load(urls, username: username, password: password)
-        }
     }
 }
 

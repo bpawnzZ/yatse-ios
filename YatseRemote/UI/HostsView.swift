@@ -213,7 +213,7 @@ struct HostEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section("Host") {
                     TextField("Name", text: $host.name)
@@ -265,5 +265,6 @@ struct HostEditor: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
     }
 }

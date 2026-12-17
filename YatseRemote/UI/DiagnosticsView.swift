@@ -103,7 +103,7 @@ struct DiagnosticsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             List {
                 headerSection
                 probesSection
@@ -130,6 +130,7 @@ struct DiagnosticsView: View {
             }
             .task { await run() }
         }
+        .navigationViewStyle(.stack)
     }
 
     // MARK: Sections

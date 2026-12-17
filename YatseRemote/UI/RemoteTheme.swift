@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Every colour the remote draws with, as named tokens. Views read these
 /// through `@Environment(\.remoteTheme)` and never hardcode a colour, so the
@@ -124,18 +125,46 @@ extension View {
 /// material over the top. Applied to every screen, so the look is one decision
 /// rather than a per-view one. `List`/`Form` keep their own background unless it
 /// is hidden, which is why that is in here too.
+/// The nav-bar and list-background modifiers are iOS 16; on iOS 15 the same colours
+/// go through UIKit's appearance proxies, which is what those modifiers configure.
 private struct ThemedScreen: ViewModifier {
     @Environment(\.remoteTheme) private var theme
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .scrollContentBackground(.hidden)
-            .background(theme.background)
-            .foregroundStyle(theme.icon)
-            .tint(theme.accent)
-            .toolbarBackground(theme.background, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+        if #available(iOS 16.0, *) {
+            content
+                .scrollContentBackground(.hidden)
+                .background(theme.background)
+                .foregroundStyle(theme.icon)
+                .tint(theme.accent)
+                .toolbarBackground(theme.background, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+        } else {
+            content
+                .background(theme.background)
+                .foregroundStyle(theme.icon)
+                .tint(theme.accent)
+                .onAppear { LegacyChrome.apply(theme) }
+                .onChange(of: theme) { newTheme in LegacyChrome.apply(newTheme) }
+        }
+    }
+}
+
+/// The iOS 15 stand-in for `toolbarBackground` / `toolbarColorScheme` /
+/// `scrollContentBackground`.
+private enum LegacyChrome {
+    static func apply(_ theme: RemoteTheme) {
+        let bar = UINavigationBarAppearance()
+        bar.configureWithOpaqueBackground()
+        bar.backgroundColor = UIColor(theme.background)
+        bar.titleTextAttributes = [.foregroundColor: UIColor(theme.icon)]
+        bar.largeTitleTextAttributes = [.foregroundColor: UIColor(theme.icon)]
+        UINavigationBar.appearance().standardAppearance = bar
+        UINavigationBar.appearance().scrollEdgeAppearance = bar
+        UINavigationBar.appearance().tintColor = UIColor(theme.accent)
+        UITableView.appearance().backgroundColor = .clear
     }
 }
 

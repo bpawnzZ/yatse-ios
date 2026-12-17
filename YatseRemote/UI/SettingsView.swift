@@ -11,9 +11,9 @@ struct SettingsView: View {
         List {
             Section("Active host") {
                 if let host = session.host {
-                    LabeledContent("Name", value: host.displayName)
-                    LabeledContent("Address", value: "\(host.address):\(host.port)")
-                    LabeledContent("Connected", value: (session.model?.status.isConnected ?? false) ? "Yes" : "No")
+                    DetailRow("Name", value: host.displayName)
+                    DetailRow("Address", value: "\(host.address):\(host.port)")
+                    DetailRow("Connected", value: (session.model?.status.isConnected ?? false) ? "Yes" : "No")
                     Button("Disconnect", role: .destructive) { session.deactivate() }
                 } else {
                     Text("No active host").foregroundStyle(.secondary)
@@ -34,7 +34,7 @@ struct SettingsView: View {
             }
 
             Section("About") {
-                LabeledContent("Version", value: Self.version)
+                DetailRow("Version", value: Self.version)
             }
         }
         .navigationTitle("Settings")
@@ -59,8 +59,8 @@ struct AboutScreen: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Name", value: "Yatse Remote (unofficial)")
-                LabeledContent("Version", value: SettingsView.version)
+                DetailRow("Name", value: "Yatse Remote (unofficial)")
+                DetailRow("Version", value: SettingsView.version)
             }
             Section("Help") {
                 Text("Yatse Remote controls a Kodi media centre over the local network.")
@@ -87,6 +87,28 @@ struct AboutScreen: View {
                 Button { onOpenDrawer() } label: { Image(systemName: "line.3.horizontal") }
                     .accessibilityLabel("Open menu")
             }
+        }
+    }
+}
+
+/// `LabeledContent` is iOS 16; this is the same two-column row, label leading and
+/// value trailing in the secondary colour.
+private struct DetailRow: View {
+    let label: String
+    let value: String
+
+    init(_ label: String, value: String) {
+        self.label = label
+        self.value = value
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(label)
+            Spacer(minLength: 0)
+            Text(value)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
         }
     }
 }

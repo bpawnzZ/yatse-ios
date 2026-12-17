@@ -107,7 +107,7 @@ struct RemoteScreen: View {
             .padding(.horizontal)
             .padding(.vertical, 12)
         }
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarHidden(true)
         .sheet(isPresented: $showingKeyboard) { TextEntrySheet(model: model) }
         .alert("Casting", isPresented: $showingCastNotice) {
             Button("OK", role: .cancel) {}
@@ -471,7 +471,7 @@ struct QueueSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             List {
                 ForEach(Array(model.playlist.enumerated()), id: \.offset) { index, entry in
                     Button {
@@ -523,6 +523,7 @@ struct QueueSheet: View {
             }
             .task { await model.loadPlaylist() }
         }
+        .navigationViewStyle(.stack)
     }
 }
 
@@ -533,7 +534,7 @@ struct TextEntrySheet: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section("Send to Kodi") {
                     TextField("Text", text: $text)
@@ -556,6 +557,7 @@ struct TextEntrySheet: View {
             }
             .onAppear { isFocused = true }
         }
+        .navigationViewStyle(.stack)
     }
 
     private func send() {
