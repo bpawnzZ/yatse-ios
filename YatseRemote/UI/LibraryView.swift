@@ -35,8 +35,8 @@ struct LibraryView: View {
         .navigationTitle(section.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let onOpenDrawer {
-                ToolbarItem(placement: .navigationBarLeading) {
+            ToolbarItem(placement: .navigationBarLeading) {
+                if let onOpenDrawer {
                     Button { onOpenDrawer() } label: { Image(systemName: "line.3.horizontal") }
                         .accessibilityLabel("Open menu")
                 }
@@ -443,8 +443,8 @@ struct ChildrenView: View {
         .navigationTitle(request.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let onOpenDrawer {
-                ToolbarItem(placement: .navigationBarLeading) {
+            ToolbarItem(placement: .navigationBarLeading) {
+                if let onOpenDrawer {
                     Button { onOpenDrawer() } label: { Image(systemName: "line.3.horizontal") }
                         .accessibilityLabel("Open menu")
                 }
@@ -653,8 +653,8 @@ struct DirectoryView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if let onOpenDrawer {
-                ToolbarItem(placement: .navigationBarLeading) {
+            ToolbarItem(placement: .navigationBarLeading) {
+                if let onOpenDrawer {
                     Button { onOpenDrawer() } label: { Image(systemName: "line.3.horizontal") }
                         .accessibilityLabel("Open menu")
                 }
