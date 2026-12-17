@@ -11,6 +11,7 @@ struct LibraryView: View {
     var onOpenRemote: (() -> Void)? = nil
 
     @Environment(\.scrollMemory) private var scrollMemory
+    @Environment(\.openFavorite) private var openFavorite
     /// The layout every browse screen shares — see `ViewMode`.
     @AppStorage(ViewMode.storageKey) private var mode = ViewMode.fallback
 
@@ -85,10 +86,10 @@ struct LibraryView: View {
                 }
 
                 if isLoading && !items.isEmpty {
-                    ProgressView().gridCellColumns(mode.columnCount)
+                    ProgressView()
                 }
             }
-            .scrollTargetLayout()
+            .scrollTargetLayoutCompat()
             .padding()
         }
         .rememberedScrollPosition(scrollKey, top: $topItem)
@@ -114,13 +115,14 @@ struct LibraryView: View {
     @ViewBuilder
     private func listRow(for item: MediaItem) -> some View {
         if let child = section.childRequest(for: item) {
-            // Value-based, not the destination-closure form: only values land in
-            // `ShellView.pushed`, and a destination change rebuilds the stack
-            // (`.id(destination)`) so a closure-built screen is discarded without
-            // the shell ever knowing it existed.
-            NavigationLink(value: favorite(for: item, target: child.favoriteTarget)) {
+            // A push goes through the shell's own path, so a favourite saved
+            // here is a place the shell remembers — see `ShellView.push`.
+            Button {
+                openFavorite(favorite(for: item, target: child.favoriteTarget))
+            } label: {
                 MediaRow(item: item, username: model.host.username, password: model.password, host: model.host, showsChevron: true)
             }
+            .buttonStyle(.plain)
             .contextMenu { FavoriteMenuItem(favorite: favorite(for: item, target: child.favoriteTarget)) }
         } else {
             Button {
@@ -135,9 +137,12 @@ struct LibraryView: View {
     @ViewBuilder
     private func gridCell(for item: MediaItem) -> some View {
         if let child = section.childRequest(for: item) {
-            NavigationLink(value: favorite(for: item, target: child.favoriteTarget)) {
+            Button {
+                openFavorite(favorite(for: item, target: child.favoriteTarget))
+            } label: {
                 PosterTile(item: item, username: model.host.username, password: model.password, mode: mode, host: model.host)
             }
+            .buttonStyle(.plain)
             .contextMenu { FavoriteMenuItem(favorite: favorite(for: item, target: child.favoriteTarget)) }
         } else {
             Button {
@@ -346,7 +351,7 @@ struct FavoritesScreen: View {
                         .contextMenu { removeMenu(favorite) }
                 }
             }
-            .scrollTargetLayout()
+            .scrollTargetLayoutCompat()
             .padding()
         }
         .rememberedScrollPosition(ScrollPlace.favorites, top: $topItem)
@@ -491,7 +496,7 @@ struct ChildrenView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .scrollTargetLayout()
+            .scrollTargetLayoutCompat()
             .padding()
         }
         .rememberedScrollPosition(scrollKey, top: $topItem)
@@ -517,6 +522,7 @@ struct FilesScreen: View {
     let onOpenDrawer: () -> Void
     var onOpenRemote: (() -> Void)? = nil
 
+    @Environment(\.openFavorite) private var openFavorite
     /// The layout every browse screen shares — see `ViewMode`.
     @AppStorage(ViewMode.storageKey) private var mode = ViewMode.fallback
 
@@ -566,9 +572,12 @@ struct FilesScreen: View {
     private var list: some View {
         List {
             ForEach(Array(sources.enumerated()), id: \.offset) { _, source in
-                NavigationLink(value: Favorite(directoryEntry: source)) {
+                Button {
+                    openFavorite(Favorite(directoryEntry: source))
+                } label: {
                     MediaRow(item: source, username: model.host.username, password: model.password, host: model.host, showsChevron: true)
                 }
+                .buttonStyle(.plain)
                 .contextMenu { FavoriteMenuItem(favorite: Favorite(directoryEntry: source)) }
             }
         }
@@ -579,17 +588,20 @@ struct FilesScreen: View {
         ScrollView {
             LazyVGrid(columns: mode.gridColumns, spacing: 16) {
                 ForEach(Array(sources.enumerated()), id: \.offset) { _, source in
-                    NavigationLink(value: Favorite(directoryEntry: source)) {
+                    Button {
+                        openFavorite(Favorite(directoryEntry: source))
+                    } label: {
                         PosterTile(item: source,
                                    username: model.host.username,
                                    password: model.password,
                                    mode: mode,
                                    host: model.host)
                     }
+                    .buttonStyle(.plain)
                     .contextMenu { FavoriteMenuItem(favorite: Favorite(directoryEntry: source)) }
                 }
             }
-            .scrollTargetLayout()
+            .scrollTargetLayoutCompat()
             .padding()
         }
     }
@@ -620,6 +632,7 @@ struct DirectoryView: View {
     var onOpenRemote: (() -> Void)? = nil
 
     @Environment(\.scrollMemory) private var scrollMemory
+    @Environment(\.openFavorite) private var openFavorite
     /// The layout every browse screen shares — see `ViewMode`. It used to be
     /// derived from the path, which made the same content a grid or a list
     /// depending on how it was reached.
@@ -662,9 +675,12 @@ struct DirectoryView: View {
         List {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 if item.isDirectory {
-                    NavigationLink(value: Favorite(directoryEntry: item)) {
+                    Button {
+                        openFavorite(Favorite(directoryEntry: item))
+                    } label: {
                         MediaRow(item: item, username: model.host.username, password: model.password, host: model.host, showsChevron: true)
                     }
+                    .buttonStyle(.plain)
                     .contextMenu { FavoriteMenuItem(favorite: Favorite(directoryEntry: item)) }
                 } else {
                     Button {
@@ -687,9 +703,12 @@ struct DirectoryView: View {
             LazyVGrid(columns: mode.gridColumns, spacing: 16) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     if item.isDirectory {
-                        NavigationLink(value: Favorite(directoryEntry: item)) {
+                        Button {
+                            openFavorite(Favorite(directoryEntry: item))
+                        } label: {
                             tile(item)
                         }
+                        .buttonStyle(.plain)
                         .contextMenu { FavoriteMenuItem(favorite: Favorite(directoryEntry: item)) }
                     } else {
                         Button {
@@ -703,7 +722,7 @@ struct DirectoryView: View {
                     }
                 }
             }
-            .scrollTargetLayout()
+            .scrollTargetLayoutCompat()
             .padding()
         }
         .rememberedScrollPosition(scrollKey, top: $topItem)

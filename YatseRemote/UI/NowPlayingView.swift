@@ -15,6 +15,7 @@ struct NowPlayingView: View {
     @State private var isSeeking = false
     @State private var showingInfo = false
     @State private var showingQueue = false
+    @State private var showingShare = false
 
     @Environment(\.remoteTheme) private var theme
 
@@ -43,8 +44,9 @@ struct NowPlayingView: View {
         }
         .sheet(isPresented: $showingInfo) { NowPlayingInfoView(model: model) }
         .sheet(isPresented: $showingQueue) { QueueSheet(model: model) }
+        .sheet(isPresented: $showingShare) { ActivitySheet(items: [shareDescription]) }
         .onAppear { seekTarget = model.positionSeconds }
-        .onChange(of: model.positionSeconds) { _, value in
+        .onChange(of: model.positionSeconds) { value in
             if !isSeeking { seekTarget = value }
         }
     }
@@ -124,9 +126,10 @@ struct NowPlayingView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Info")
 
-            ShareLink(item: shareDescription) {
+            Button { showingShare = true } label: {
                 headerIcon("square.and.arrow.up")
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Share")
 
             Button { showingQueue = true } label: {
@@ -360,6 +363,18 @@ struct NowPlayingView: View {
     }
 }
 
+/// `ShareLink` is iOS 16; this is the same system share sheet on iOS 15, presented
+/// from a `.sheet` the way every other modal on this screen already is.
+private struct ActivitySheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
 /// Position on the seek track as a 0–1 fraction of the duration. A duration of
 /// zero — nothing playing, or a live stream — reads as the start of the track
 /// rather than dividing by zero. Pure, so the tests cover it without a screen.
@@ -430,7 +445,7 @@ struct NowPlayingInfoView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top, spacing: 14) {
@@ -472,6 +487,7 @@ struct NowPlayingInfoView: View {
                 }
             }
         }
+        .navigationViewStyle(.stack)
     }
 
     private var infoTitle: String {

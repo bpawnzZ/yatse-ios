@@ -19,6 +19,7 @@ struct AddonsScreen: View {
     var onOpenRemote: (() -> Void)? = nil
 
     @Environment(\.scrollMemory) private var scrollMemory
+    @Environment(\.openFavorite) private var openFavorite
     /// The layout every browse screen shares — see `ViewMode`.
     @AppStorage(ViewMode.storageKey) private var mode = ViewMode.fallback
 
@@ -74,7 +75,7 @@ struct AddonsScreen: View {
                     cell(addon)
                 }
             }
-            .scrollTargetLayout()
+            .scrollTargetLayoutCompat()
             .padding()
         }
         .rememberedScrollPosition(ScrollPlace.addons, top: $topItem)
@@ -106,7 +107,9 @@ struct AddonsScreen: View {
     }
 
     private func cell(_ addon: Addon) -> some View {
-        NavigationLink(value: Favorite(addon: addon)) {
+        Button {
+            openFavorite(Favorite(addon: addon))
+        } label: {
             if mode.isGrid {
                 tile(addon)
             } else {
@@ -117,6 +120,7 @@ struct AddonsScreen: View {
                             detail: detail(for: addon))
             }
         }
+        .buttonStyle(.plain)
         .contextMenu {
             FavoriteMenuItem(favorite: Favorite(addon: addon))
             toggleAction(addon)

@@ -37,12 +37,12 @@ struct ShellView: View {
 
     private func shell(_ model: AppModel) -> some View {
         ZStack(alignment: .leading) {
-            NavigationStack(path: $pushed) {
+            NavigationView {
                 destinationView(model)
-                    .navigationDestination(for: Favorite.self) { favorite in
-                        favoriteDestination(model, favorite)
-                    }
+                    .environment(\.openFavorite, OpenFavoriteAction(open: push))
+                    .background(link(model, to: 0))
             }
+            .navigationViewStyle(.stack)
             .id(destination)
             .environment(\.scrollMemory, scrollMemory)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -61,7 +61,7 @@ struct ShellView: View {
             }
         }
         .animation(.easeInOut(duration: 0.22), value: drawerOpen)
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { phase in
             // Returning to the foreground, what is playing must be re-queried
             // rather than inferred from state that froze while suspended.
             guard phase == .active else { return }
@@ -156,6 +156,47 @@ struct ShellView: View {
         }
     }
 
+    /// Pushes the screen a favourite stands for.
+    ///
+    /// `NavigationStack` and `NavigationLink(value:)` are iOS 16 and the app runs on
+    /// iOS 15, so the shell presents its own path: `pushed` stays the source of
+    /// truth, and each level is a hidden `NavigationLink(isActive:)` in the
+    /// background of the level above. Going back is that link's binding being set
+    /// false, which truncates the path exactly as a system stack would.
+    private func push(_ favorite: Favorite) {
+        pushed.append(favorite)
+    }
+
+    /// The hidden link that presents `level`, held in the background of the level
+    /// above it — level 0 sits on the destination view itself.
+    @ViewBuilder
+    private func link(_ model: AppModel, to level: Int) -> some View {
+        NavigationLink(
+            isActive: Binding(
+                get: { pushed.count > level },
+                set: { active in
+                    if !active, pushed.count > level {
+                        pushed = Array(pushed.prefix(level))
+                    }
+                }
+            ),
+            destination: { levelView(model, level: level) },
+            label: { EmptyView() }
+        )
+        .hidden()
+    }
+
+    /// The screen at `level`, carrying the link to the next level in its background.
+    /// `AnyView` because the chain is recursive — a concrete type cannot name itself.
+    private func levelView(_ model: AppModel, level: Int) -> AnyView {
+        guard pushed.indices.contains(level) else { return AnyView(EmptyView()) }
+        return AnyView(
+            favoriteDestination(model, pushed[level])
+                .environment(\.openFavorite, OpenFavoriteAction(open: push))
+                .background(link(model, to: level + 1))
+        )
+    }
+
     private func openDrawer() { withAnimation { drawerOpen = true } }
     private func closeDrawer() { withAnimation { drawerOpen = false } }
 
@@ -219,6 +260,26 @@ private struct PlaybackBar: View {
             }
         }
         .animation(.easeInOut(duration: 0.22), value: isVisible)
+    }
+}
+
+/// How a browse screen asks the shell to push the screen a favourite stands for.
+///
+/// `NavigationLink(value:)` is iOS 16, so a push is a call the shell turns into an
+/// activated link — see `ShellView.push` and `ShellView.link`.
+struct OpenFavoriteAction {
+    let open: (Favorite) -> Void
+    func callAsFunction(_ favorite: Favorite) { open(favorite) }
+}
+
+private struct OpenFavoriteKey: EnvironmentKey {
+    static let defaultValue = OpenFavoriteAction { _ in }
+}
+
+extension EnvironmentValues {
+    var openFavorite: OpenFavoriteAction {
+        get { self[OpenFavoriteKey.self] }
+        set { self[OpenFavoriteKey.self] = newValue }
     }
 }
 
@@ -304,6 +365,7 @@ extension EnvironmentValues {
 /// content exists; every move is written through to `ScrollMemory` here, in one
 /// place, so no screen can remember a position differently from the others.
 /// A grid inside needs `.scrollTargetLayout()`; a `List` does not.
+@available(iOS 17.0, *)
 private struct RememberedScrollPosition: ViewModifier {
     let key: String
     let top: Binding<Int?>
@@ -322,7 +384,24 @@ private struct RememberedScrollPosition: ViewModifier {
 }
 
 extension View {
+    /// `.scrollPosition(id:)` is iOS 17, so on iOS 15 the position is simply not
+    /// remembered — the place opens at its top rather than the build failing.
+    @ViewBuilder
     func rememberedScrollPosition(_ key: String, top: Binding<Int?>) -> some View {
-        modifier(RememberedScrollPosition(key: key, top: top))
+        if #available(iOS 17.0, *) {
+            modifier(RememberedScrollPosition(key: key, top: top))
+        } else {
+            self
+        }
+    }
+
+    /// The companion `.scrollTargetLayout()`, also iOS 17: a no-op below it.
+    @ViewBuilder
+    func scrollTargetLayoutCompat() -> some View {
+        if #available(iOS 17.0, *) {
+            self.scrollTargetLayout()
+        } else {
+            self
+        }
     }
 }

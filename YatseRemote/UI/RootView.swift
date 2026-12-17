@@ -13,14 +13,15 @@ struct RootView: View {
     var body: some View {
         Group {
             if session.model == nil {
-                NavigationStack {
+                NavigationView {
                     HostsView(mode: .connect)
                 }
+                .navigationViewStyle(.stack)
             } else {
                 ShellView()
             }
         }
-        .onChange(of: store.hosts) { _, hosts in
+        .onChange(of: store.hosts) { hosts in
             session.reconcile(with: hosts) { store.password(for: $0) }
         }
         // Runs once per launch: the session ignores a second attempt, and a

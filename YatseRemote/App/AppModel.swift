@@ -451,14 +451,16 @@ final class AppModel: ObservableObject {
         let players = (try? await client.activePlayers()) ?? []
         if case .stopThenOpen(let playerid) = Self.replacement(for: players) {
             await send("Player.Stop", ["playerid": playerid])
-            try? await Task.sleep(for: Self.replacePause)
+            try? await Task.sleep(nanoseconds: UInt64(Self.replacePause * 1_000_000_000))
         }
         await send("Player.Open", ["item": payload])
     }
 
     /// How long to let the box settle between stopping and opening. The desktop
     /// client uses the same number against the same box (`desktop-stop-before-play`).
-    static let replacePause: Duration = .milliseconds(1500)
+    /// `TimeInterval` rather than `Duration`: `Duration` is iOS 16, and so is the
+    /// `Task.sleep(for:)` that took it — the pause is the same 1.5 seconds.
+    static let replacePause: TimeInterval = 1.5
 
     /// What has to happen before `Player.Open`. Pure, so CI can check the rule with
     /// no box on the runner.
